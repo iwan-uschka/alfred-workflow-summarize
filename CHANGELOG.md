@@ -5,6 +5,8 @@ release a version without one and uses that section as the release notes.
 
 ## Unreleased
 
+## 0.3.1
+
 - "Active window" works again on macOS 27, which changed how the frontmost app is reported.
 
 ## 0.3.0
