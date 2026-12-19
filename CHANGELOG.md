@@ -5,6 +5,8 @@ release a version without one and uses that section as the release notes.
 
 ## Unreleased
 
+- "Active window" works again on macOS 27, which changed how the frontmost app is reported.
+
 ## 0.3.0
 
 - A clipboard URL, or a redirect, that leads to a loopback, private-network or link-local address is refused instead of summarized.

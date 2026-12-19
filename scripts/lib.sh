@@ -54,6 +54,12 @@ setup_env() {
 # Sets APP_ID (bundle id) and APP_NAME for the frontmost app, both empty if
 # there is none. lsappinfo needs no Automation permission. While Alfred's
 # window is open, it still reports the app the user was working in.
+#
+# lsappinfo prints two formats. Before macOS 27 it printed
+# "CFBundleIdentifier"="<id>" and "LSDisplayName"="<name>". Since macOS 27 it
+# prints a header line `"<name>" ASN:0x...:` and an indented `bundleID="<id>"`
+# line. The header shows `[ NULL ]` for a name it does not know, which falls
+# through to the bundle id below.
 front_app() {
   local asn info
   APP_ID=""
@@ -61,8 +67,12 @@ front_app() {
   asn=$(tool_run SUM_LSAPPINFO lsappinfo 5 front 2>/dev/null) || return 0
   [ -n "$asn" ] || return 0
   info=$(tool_run SUM_LSAPPINFO lsappinfo 5 info -only bundleid -only name "$asn" 2>/dev/null) || return 0
-  APP_ID=$(printf '%s\n' "$info" | sed -n 's/.*"CFBundleIdentifier"="\(.*\)".*/\1/p' | head -n 1)
-  APP_NAME=$(printf '%s\n' "$info" | sed -n 's/.*"LSDisplayName"="\(.*\)".*/\1/p' | head -n 1)
+  APP_ID=$(printf '%s\n' "$info" | sed -n \
+    -e 's/.*"CFBundleIdentifier"="\(.*\)".*/\1/p' \
+    -e 's/^[[:space:]]*bundleID="\(.*\)"[[:space:]]*$/\1/p' | head -n 1)
+  APP_NAME=$(printf '%s\n' "$info" | sed -n \
+    -e 's/.*"LSDisplayName"="\(.*\)".*/\1/p' \
+    -e 's/^"\(.*\)" ASN:[^ ]*.*$/\1/p' | head -n 1)
   [ -n "$APP_NAME" ] || APP_NAME="$APP_ID"
 }
 

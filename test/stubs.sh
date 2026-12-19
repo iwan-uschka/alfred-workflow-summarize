@@ -30,6 +30,9 @@ STUB
 
 # lsappinfo: the front app is $STUB_APP_ID named $STUB_APP_NAME; an empty
 # STUB_APP_ID means no front app. STUB_LSAPPINFO_FAIL=1 fails every call.
+# The output has the macOS 27 format. STUB_LSAPPINFO_FORMAT=old gives the
+# earlier "CFBundleIdentifier"="..." lines, STUB_LSAPPINFO_FORMAT=garbage
+# gives text with neither. An empty STUB_APP_NAME prints [ NULL ] as the name.
 cat >"$STUBS/lsappinfo" <<'STUB'
 echo "lsappinfo $1" >>"$STUB_LOG"
 [ "${STUB_LSAPPINFO_FAIL:-0}" = 1 ] && exit 1
@@ -37,8 +40,22 @@ case "$1" in
   front) [ -n "${STUB_APP_ID:-}" ] && echo "ASN:0x0-0x1234:" ;;
   info)
     if [ -n "${STUB_APP_ID:-}" ]; then
-      echo "\"CFBundleIdentifier\"=\"$STUB_APP_ID\""
-      echo "\"LSDisplayName\"=\"$STUB_APP_NAME\""
+      case "${STUB_LSAPPINFO_FORMAT:-new}" in
+        old)
+          echo "\"CFBundleIdentifier\"=\"$STUB_APP_ID\""
+          [ -n "${STUB_APP_NAME:-}" ] && echo "\"LSDisplayName\"=\"$STUB_APP_NAME\""
+          ;;
+        garbage) echo "something else entirely" ;;
+        *)
+          if [ -n "${STUB_APP_NAME:-}" ]; then
+            echo "\"$STUB_APP_NAME\" ASN:0x0-0x1234: (in front) "
+          else
+            echo "[ NULL ]  ASN:0x0-0x1234: (in front) "
+          fi
+          echo "    bundleID=\"$STUB_APP_ID\""
+          echo "    bundle path=[ NULL ] "
+          ;;
+      esac
     fi
     ;;
 esac
@@ -128,7 +145,7 @@ front() {
 reset_stubs() {
   : >"$STUB_LOG"
   rm -f "$STUBS"/cmd.* "$STUBS/last.applescript"
-  unset STUB_PBPASTE_FAIL STUB_PBPASTE_HANG STUB_LSAPPINFO_FAIL STUB_OSA_ERR STUB_OSA_RC STUB_OSA_HANG \
+  unset STUB_PBPASTE_FAIL STUB_PBPASTE_HANG STUB_LSAPPINFO_FAIL STUB_LSAPPINFO_FORMAT STUB_OSA_ERR STUB_OSA_RC STUB_OSA_HANG \
     STUB_CURL_RC STUB_CURL_ERR STUB_CURL_HANG STUB_REMOTE_IP STUB_HTTP_CODE STUB_CTYPE STUB_CMD_MODE
   clip ""
   front ""

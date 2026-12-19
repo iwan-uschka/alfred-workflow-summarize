@@ -62,6 +62,27 @@ assert_eq "app without a name shows its bundle id" "com.example.Unnamed: not sup
 assert_eq "app without a name passes its bundle id as the name" "com.example.Unnamed" \
   "$(printf '%s' "$out" | json_get '$d->{items}[0]{variables}{sum_app_name}')"
 
+# --- the two lsappinfo output formats ---
+# breaks-if: front_app stops parsing the macOS 27 header line and bundleID line
+reset_stubs
+front com.apple.mail Mail
+rows
+assert_eq "macOS 27 format gives the app" "Mail: selected message" "$(subtitle 'Active window')"
+# breaks-if: front_app drops the pre-macOS 27 "CFBundleIdentifier" and "LSDisplayName" lines
+export STUB_LSAPPINFO_FORMAT=old
+rows
+assert_eq "older format gives the app" "Mail: selected message" "$(subtitle 'Active window')"
+front com.example.Unnamed ""
+rows
+assert_eq "older format without a name shows the bundle id" "com.example.Unnamed: not supported" "$(subtitle 'Active window')"
+# breaks-if: front_app takes a name or id from output that matches neither format
+export STUB_LSAPPINFO_FORMAT=garbage
+front com.apple.mail Mail
+rows
+assert_eq "unknown format exit code" "0" "$code"
+assert_eq "unknown format shows no window" "No active window" "$(subtitle 'Active window')"
+unset STUB_LSAPPINFO_FORMAT
+
 # --- the Clipboard subtitle ---
 front com.apple.Safari Safari
 clip "https://www.example.com/some/article?id=1"
